@@ -1,0 +1,376 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core primitives
+    function isValidId(id) {
+      return id is string
+        && id.size() >= 1
+        && id.size() <= 128
+        && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isStoreOwner(storeId) {
+      return isSignedIn() && request.auth.uid == storeId;
+    }
+
+    function hasParentStore(storeId) {
+      return exists(/databases/$(database)/documents/stores/$(storeId))
+        && get(/databases/$(database)/documents/stores/$(storeId)).data.ownerId == request.auth.uid;
+    }
+
+    function isNonNegNumber(val, maxVal) {
+      return val is number && val >= 0 && val <= maxVal;
+    }
+
+    function isIntInRange(val, minVal, maxVal) {
+      return val is int && val >= minVal && val <= maxVal;
+    }
+
+    // Validation Blueprint: Store
+    function isValidStore(data, storeId) {
+      return data.keys().hasAll([
+          'ownerId', 'name', 'address', 'phone', 'currency',
+          'taxRate', 'receiptFooter', 'nextOrderNumber',
+          'catalogSeeded', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'name', 'address', 'phone', 'currency',
+          'taxRate', 'receiptFooter', 'nextOrderNumber',
+          'catalogSeeded', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.ownerId == storeId
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+        && data.address is string && data.address.size() <= 160
+        && data.phone is string && data.phone.size() <= 40
+        && data.currency in ['USD', 'EUR', 'GBP', 'KES', 'CAD', 'AUD', 'JPY']
+        && isNonNegNumber(data.taxRate, 30)
+        && data.receiptFooter is string && data.receiptFooter.size() <= 160
+        && isIntInRange(data.nextOrderNumber, 1001, 100000000)
+        && data.catalogSeeded is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: Product
+    function isValidProduct(data, storeId) {
+      return data.keys().hasAll([
+          'ownerId', 'name', 'sku', 'category', 'price', 'cost',
+          'stock', 'lowStockThreshold', 'imageUrl', 'accentTone',
+          'active', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'name', 'sku', 'category', 'price', 'cost',
+          'stock', 'lowStockThreshold', 'imageUrl', 'accentTone',
+          'active', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.ownerId == storeId
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+        && data.sku is string && data.sku.size() >= 1 && data.sku.size() <= 32
+        && data.sku.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.category in ['Coffee', 'Tea & Cold', 'Bakery', 'Kitchen', 'Retail']
+        && isNonNegNumber(data.price, 100000)
+        && isNonNegNumber(data.cost, 100000)
+        && isIntInRange(data.stock, 0, 1000000)
+        && isIntInRange(data.lowStockThreshold, 0, 10000)
+        && data.imageUrl is string && data.imageUrl.size() <= 200
+        && data.accentTone in ['slate', 'teal', 'amber', 'stone', 'pine']
+        && data.active is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: Order
+    function isValidOrder(data, storeId) {
+      return data.keys().hasAll([
+          'ownerId', 'orderNumber', 'status', 'paymentMethod',
+          'subtotal', 'discountAmount', 'taxRate', 'taxAmount',
+          'total', 'amountTendered', 'changeGiven', 'itemCount',
+          'items', 'customerId', 'customerName', 'note',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'orderNumber', 'status', 'paymentMethod',
+          'subtotal', 'discountAmount', 'taxRate', 'taxAmount',
+          'total', 'amountTendered', 'changeGiven', 'itemCount',
+          'items', 'customerId', 'customerName', 'note',
+          'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.ownerId == storeId
+        && isIntInRange(data.orderNumber, 1001, 100000000)
+        && data.status in ['completed', 'refunded', 'voided']
+        && data.paymentMethod in ['cash', 'card', 'mobile', 'split']
+        && isNonNegNumber(data.subtotal, 1000000)
+        && isNonNegNumber(data.discountAmount, 1000000)
+        && isNonNegNumber(data.taxRate, 30)
+        && isNonNegNumber(data.taxAmount, 1000000)
+        && isNonNegNumber(data.total, 1000000)
+        && isNonNegNumber(data.amountTendered, 1000000)
+        && isNonNegNumber(data.changeGiven, 1000000)
+        && isIntInRange(data.itemCount, 1, 500)
+        && data.items is list && data.items.size() >= 1 && data.items.size() <= 30
+        && data.items[0] is map
+        && data.customerId is string && data.customerId.size() <= 128
+        && data.customerName is string && data.customerName.size() <= 80
+        && data.note is string && data.note.size() <= 200
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: Customer (isolated PII)
+    function isValidCustomer(data, storeId) {
+      return data.keys().hasAll([
+          'ownerId', 'name', 'email', 'phone', 'notes',
+          'orderCount', 'totalSpent', 'loyaltyPoints',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'name', 'email', 'phone', 'notes',
+          'orderCount', 'totalSpent', 'loyaltyPoints',
+          'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.ownerId == storeId
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+        && data.email is string && data.email.size() <= 120
+        && data.phone is string && data.phone.size() <= 40
+        && data.notes is string && data.notes.size() <= 240
+        && isIntInRange(data.orderCount, 0, 1000000)
+        && isNonNegNumber(data.totalSpent, 10000000)
+        && isIntInRange(data.loyaltyPoints, 0, 10000000)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: HeldOrder
+    function isValidHeldOrder(data, storeId) {
+      return data.keys().hasAll([
+          'ownerId', 'label', 'customerId', 'customerName',
+          'discountType', 'discountValue', 'items', 'note', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'label', 'customerId', 'customerName',
+          'discountType', 'discountValue', 'items', 'note', 'createdAt'
+        ])
+        && data.ownerId is string && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.ownerId == storeId
+        && data.label is string && data.label.size() >= 1 && data.label.size() <= 60
+        && data.customerId is string && data.customerId.size() <= 128
+        && data.customerName is string && data.customerName.size() <= 80
+        && data.discountType in ['percent', 'fixed']
+        && isNonNegNumber(data.discountValue, 100000)
+        && data.items is list && data.items.size() >= 1 && data.items.size() <= 30
+        && data.items[0] is map
+        && data.note is string && data.note.size() <= 200
+        && data.createdAt is timestamp;
+    }
+
+    // Stores collection
+    match /stores/{storeId} {
+      allow get: if isStoreOwner(storeId) && isValidId(storeId);
+      allow list: if false;
+
+      allow create: if isVerified()
+        && isStoreOwner(storeId)
+        && isValidId(storeId)
+        && isValidStore(incoming(), storeId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerified()
+        && isStoreOwner(storeId)
+        && isValidId(storeId)
+        && isValidStore(incoming(), storeId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Update store settings
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'address', 'phone', 'currency', 'taxRate', 'receiptFooter', 'updatedAt'
+          ])
+          // Action: Advance order sequence counter
+          || (
+            incoming().nextOrderNumber == existing().nextOrderNumber + 1
+            && incoming().diff(existing()).affectedKeys().hasOnly(['nextOrderNumber', 'updatedAt'])
+          )
+          // Action: Mark starter catalog seeded
+          || (
+            existing().catalogSeeded == false
+            && incoming().catalogSeeded == true
+            && incoming().diff(existing()).affectedKeys().hasOnly(['catalogSeeded', 'updatedAt'])
+          )
+        );
+
+      allow delete: if false;
+
+      // Products subcollection
+      match /products/{productId} {
+        allow get: if isStoreOwner(storeId) && isValidId(storeId) && isValidId(productId);
+        allow list: if isStoreOwner(storeId) && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isVerified()
+          && isStoreOwner(storeId)
+          && isValidId(storeId)
+          && isValidId(productId)
+          && isValidProduct(incoming(), storeId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && hasParentStore(storeId);
+
+        allow update: if isVerified()
+          && isStoreOwner(storeId)
+          && isValidId(storeId)
+          && isValidId(productId)
+          && isValidProduct(incoming(), storeId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            // Action: Edit full product details
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'name', 'sku', 'category', 'price', 'cost',
+              'stock', 'lowStockThreshold', 'imageUrl', 'accentTone',
+              'active', 'updatedAt'
+            ])
+            // Action: Adjust stock level
+            || incoming().diff(existing()).affectedKeys().hasOnly(['stock', 'updatedAt'])
+          )
+          && hasParentStore(storeId);
+
+        allow delete: if isVerified()
+          && isStoreOwner(storeId)
+          && isValidId(storeId)
+          && isValidId(productId)
+          && existing().ownerId == request.auth.uid
+          && hasParentStore(storeId);
+      }
+
+      // Orders subcollection (immutable once refunded/voided; no client delete)
+      match /orders/{orderId} {
+        allow get: if isStoreOwner(storeId) && isValidId(storeId) && isValidId(orderId);
+        allow list: if isStoreOwner(storeId) && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isVerified()
+          && isStoreOwner(storeId)
+          && isValidId(storeId)
+          && isValidId(orderId)
+          && isValidOrder(incoming(), storeId)
+          && incoming().status == 'completed'
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && hasParentStore(storeId);
+
+        allow update: if isVerified()
+          && isStoreOwner(storeId)
+          && isValidId(storeId)
+          && isValidId(orderId)
+          && isValidOrder(incoming(), storeId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          // Terminal state locking: only completed orders can transition to refunded or voided
+          && existing().status == 'completed'
+          && incoming().status in ['refunded', 'voided']
+          && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'note', 'updatedAt'])
+          && hasParentStore(storeId);
+
+        allow delete: if false;
+      }
+
+      // Customers subcollection (isolated PII)
+      match /customers/{customerId} {
+        allow get: if isStoreOwner(storeId) && isValidId(storeId) && isValidId(customerId);
+        allow list: if isStoreOwner(storeId) && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isVerified()
+          && isStoreOwner(storeId)
+          && isValidId(storeId)
+          && isValidId(customerId)
+          && isValidCustomer(incoming(), storeId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && hasParentStore(storeId);
+
+        allow update: if isVerified()
+          && isStoreOwner(storeId)
+          && isValidId(storeId)
+          && isValidId(customerId)
+          && isValidCustomer(incoming(), storeId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            // Action: Edit customer contact details
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'name', 'email', 'phone', 'notes', 'updatedAt'
+            ])
+            // Action: Record purchase or refund stats
+            || incoming().diff(existing()).affectedKeys().hasOnly([
+              'orderCount', 'totalSpent', 'loyaltyPoints', 'updatedAt'
+            ])
+          )
+          && hasParentStore(storeId);
+
+        allow delete: if isVerified()
+          && isStoreOwner(storeId)
+          && isValidId(storeId)
+          && isValidId(customerId)
+          && existing().ownerId == request.auth.uid
+          && hasParentStore(storeId);
+      }
+
+      // HeldOrders subcollection (parked register carts)
+      match /heldOrders/{heldOrderId} {
+        allow get: if isStoreOwner(storeId) && isValidId(storeId) && isValidId(heldOrderId);
+        allow list: if isStoreOwner(storeId) && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isVerified()
+          && isStoreOwner(storeId)
+          && isValidId(storeId)
+          && isValidId(heldOrderId)
+          && isValidHeldOrder(incoming(), storeId)
+          && incoming().createdAt == request.time
+          && hasParentStore(storeId);
+
+        allow update: if false;
+
+        allow delete: if isVerified()
+          && isStoreOwner(storeId)
+          && isValidId(storeId)
+          && isValidId(heldOrderId)
+          && existing().ownerId == request.auth.uid
+          && hasParentStore(storeId);
+      }
+    }
+  }
+}

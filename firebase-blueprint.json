@@ -1,0 +1,366 @@
+{
+  "entities": {
+    "Store": {
+      "title": "Store",
+      "description": "Store profile, tax settings, currency, and order sequence for an authenticated store owner.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "address": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "currency": {
+          "type": "string",
+          "enum": ["USD", "EUR", "GBP", "KES", "CAD", "AUD", "JPY"]
+        },
+        "taxRate": {
+          "type": "number"
+        },
+        "receiptFooter": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "nextOrderNumber": {
+          "type": "number"
+        },
+        "catalogSeeded": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "address",
+        "phone",
+        "currency",
+        "taxRate",
+        "receiptFooter",
+        "nextOrderNumber",
+        "catalogSeeded",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Catalog item available for sale at the point of sale register.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "sku": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "category": {
+          "type": "string",
+          "enum": ["Coffee", "Tea & Cold", "Bakery", "Kitchen", "Retail"]
+        },
+        "price": {
+          "type": "number"
+        },
+        "cost": {
+          "type": "number"
+        },
+        "stock": {
+          "type": "number"
+        },
+        "lowStockThreshold": {
+          "type": "number"
+        },
+        "imageUrl": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "accentTone": {
+          "type": "string",
+          "enum": ["slate", "teal", "amber", "stone", "pine"]
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "sku",
+        "category",
+        "price",
+        "cost",
+        "stock",
+        "lowStockThreshold",
+        "imageUrl",
+        "accentTone",
+        "active",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Completed, refunded, or voided sales order with bounded line items.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "orderNumber": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["completed", "refunded", "voided"]
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["cash", "card", "mobile", "split"]
+        },
+        "subtotal": {
+          "type": "number"
+        },
+        "discountAmount": {
+          "type": "number"
+        },
+        "taxRate": {
+          "type": "number"
+        },
+        "taxAmount": {
+          "type": "number"
+        },
+        "total": {
+          "type": "number"
+        },
+        "amountTendered": {
+          "type": "number"
+        },
+        "changeGiven": {
+          "type": "number"
+        },
+        "itemCount": {
+          "type": "number"
+        },
+        "items": {
+          "type": "array",
+          "description": "Bounded array of up to 30 compact line item snapshots."
+        },
+        "customerId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "customerName": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "orderNumber",
+        "status",
+        "paymentMethod",
+        "subtotal",
+        "discountAmount",
+        "taxRate",
+        "taxAmount",
+        "total",
+        "amountTendered",
+        "changeGiven",
+        "itemCount",
+        "items",
+        "customerId",
+        "customerName",
+        "note",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Customer": {
+      "title": "Customer",
+      "description": "Private store customer profile containing isolated contact PII and spend metrics.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "orderCount": {
+          "type": "number"
+        },
+        "totalSpent": {
+          "type": "number"
+        },
+        "loyaltyPoints": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "email",
+        "phone",
+        "notes",
+        "orderCount",
+        "totalSpent",
+        "loyaltyPoints",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "HeldOrder": {
+      "title": "HeldOrder",
+      "description": "Parked cart awaiting checkout at the register.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "customerId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "customerName": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "discountType": {
+          "type": "string",
+          "enum": ["percent", "fixed"]
+        },
+        "discountValue": {
+          "type": "number"
+        },
+        "items": {
+          "type": "array",
+          "description": "Bounded array of up to 30 parked line items."
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "label",
+        "customerId",
+        "customerName",
+        "discountType",
+        "discountValue",
+        "items",
+        "note",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/stores/{storeId}": {
+      "schema": { "$ref": "#/entities/Store" },
+      "description": "Store profile and configuration owned by storeId (equals owner Firebase Auth UID)."
+    },
+    "/stores/{storeId}/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Product catalog belonging exclusively to storeId."
+    },
+    "/stores/{storeId}/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Sales orders and receipts belonging exclusively to storeId."
+    },
+    "/stores/{storeId}/customers/{customerId}": {
+      "schema": { "$ref": "#/entities/Customer" },
+      "description": "Private customer records containing PII isolated to storeId."
+    },
+    "/stores/{storeId}/heldOrders/{heldOrderId}": {
+      "schema": { "$ref": "#/entities/HeldOrder" },
+      "description": "Parked checkout tickets belonging exclusively to storeId."
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Counterline POS",
+  "description": "Fast, cloud-synced point of sale system with checkout register, inventory tracking, customer directory, receipts, and sales analytics.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
